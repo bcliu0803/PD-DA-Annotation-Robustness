@@ -32,4 +32,21 @@ With python and Rscript on PATH, review work/reproduce_from_downloaded.ps1 for t
 - 43, 48 and 51–53: supporting summaries, marker detection, donor agreement and recall with HC3 sensitivity analysis. Install statsmodels to enable regression output.
 - Donor signatures, proteomics, virtual perturbation and drug-connectivity scripts are exploratory.
 
-The report-generation and machine-specific audit scripts are excluded. The original atlas cache paths have been replaced with repository-relative paths. R uses its configured library paths.
+Manuscript-generation scripts are excluded. The original atlas cache paths have been replaced with repository-relative paths. R uses its configured library paths.
+
+
+## Donor-nested validation and Figure 2
+
+Run these additional steps from the repository root after the core workflow. They are not part of the PowerShell runner. Use a separate working copy if you need to preserve earlier figures.
+
+Prerequisites: the DA and non-DA reference H5AD files and hgnc_complete_set.txt in work/data/reference, reference_gene_stats.npz, discovery_genes.npy, external_genes.npy and pc_reference_design.npz in work/results, plus the original eight oof_fold files and metrics.json in work/models/pc_a1e-4_conv.
+
+    python work/54_nested_reference_validation.py
+    python work/55_nested_reference_figure.py
+    python work/56_fold7_quality_audit.py
+
+- 54 rebuilds the candidate pool for each outer training set. Inner folds use that pool, reselect the 3,000 features and tune alpha separately for A and B. This evaluates neuron labels in reference donors. It does not refit the production models for downstream analyses. The script reuses existing fold checkpoints in work/models/nested_reference_validation_v1. Use a fresh model output directory after changing inputs or settings.
+- 55 computes the original, fixed-alpha and nested metrics from held-out predictions. It writes comparison tables under work/results/nested_validation and regenerates Figure 2 (FigPC1_reference_oof.png) and Figure S3 under work/results/figures. Run 55 after 13 because both write the same main figure filename. AUPRC is reported as average precision.
+- 56 compares the seventh held-out donor (zero-based fold 6) with the others using reference counts and metadata. It reads donor order from the local reference statistics. Keep donor-level CSV, JSON and console output local.
+
+Use only trusted, locally generated NumPy intermediates. No validation checkpoints, individual-level records or generated graphics are included.
